@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NAFSAN ARM R1 - 3D animation video (electronics kit, assembly, joint tour, pick-and-place demo).
 
-The joints are driven by firmware_sim.py, a line-by-line Python copy of MakeCode/robot.ts (same smooth
+The joints are driven by firmware_sim.py, a line-by-line Python copy of the ESP32 sketch in Firmware/ (same smooth
 moves, same speed, same 50 Hz tick, same demo table), so the video shows what the real arm does.
 The demo cube is picked up and put down by the gripper.
 
@@ -317,9 +317,11 @@ def main():
                                                                                 31.0, 34.0, 37.0, t_end - 1.0]
         jobs = [(int(round((s + KIT_T) * FPS)), os.path.join(out, f"t_{s:05.1f}s.png")) for s in sel]
     else:
-        shutil.rmtree(FRAMES, ignore_errors=True)
-        os.makedirs(FRAMES)
+        if "--resume" not in sys.argv:          # --resume keeps frames from an interrupted run
+            shutil.rmtree(FRAMES, ignore_errors=True)
+        os.makedirs(FRAMES, exist_ok=True)
         jobs = [(f, os.path.join(FRAMES, f"f_{f:05d}.png")) for f in range(nf)]
+        jobs = [j for j in jobs if not os.path.exists(j[1])]
     print(f"Rendering {len(jobs)} frames ...")
     with mp.Pool(max(1, os.cpu_count() - 1), initializer=_init, initargs=(ticks, caps)) as pool:
         for n, _ in enumerate(pool.imap_unordered(render_frame, jobs, chunksize=4)):
